@@ -1,5 +1,6 @@
 import { round2, sum, toGr } from "./money";
-import type { Category, NewTransaction, ReceiptItem, ScanResult } from "./types";
+import { isMethod } from "./payment";
+import type { Category, NewTransaction, PaymentMethod, ReceiptItem, ScanResult } from "./types";
 
 /** Odpowiedź funkcji → poprawny wynik: kwoty dodatnie, znane kategorie, sensowna data. */
 export function sanitizeScan(raw: ScanResult, categories: Category[], fallbackDay: string): ScanResult {
@@ -13,7 +14,7 @@ export function sanitizeScan(raw: ScanResult, categories: Category[], fallbackDa
     .filter((it) => it.amount !== 0);
   const date = raw.date && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) && raw.date <= fallbackDay ? raw.date : fallbackDay;
   const total = round2(Number(raw.total) || sum(items.map((i) => i.amount)));
-  return { merchant: raw.merchant?.trim() || null, date, total, items };
+  return { merchant: raw.merchant?.trim() || null, date, total, items, payment_method: isMethod(raw.payment_method) ? raw.payment_method : null };
 }
 
 /** Różnica między sumą pozycji a kwotą „SUMA PLN” (0 = zgadza się). */
@@ -42,7 +43,7 @@ export function groupByCategory(r: { total: number; items: ReceiptItem[] }): Rec
 
 /** Transakcje do zapisania: jedna na kategorię albo jedna na cały paragon. */
 export function receiptTransactions(
-  r: { total: number; items: ReceiptItem[]; merchant: string | null; day: string },
+  r: { total: number; items: ReceiptItem[]; merchant: string | null; day: string; payment_method?: PaymentMethod | null },
   split: boolean,
   categories: Category[],
   fallbackCategory: number | null,
@@ -54,7 +55,7 @@ export function receiptTransactions(
   };
   if (!split || r.items.length === 0) {
     const main = groupByCategory(r)[0]?.category_id ?? fallbackCategory;
-    return [{ day: r.day, amount: round2(r.total), kind: "expense", category_id: main, merchant: r.merchant, note: note(r.items) }];
+    return [{ day: r.day, amount: round2(r.total), kind: "expense", category_id: main, merchant: r.merchant, note: note(r.items), payment_method: r.payment_method ?? null }];
   }
   return groupByCategory(r).map((g) => ({
     day: r.day,
@@ -63,5 +64,6 @@ export function receiptTransactions(
     category_id: g.category_id ?? fallbackCategory,
     merchant: r.merchant,
     note: note(g.items) ?? (g.category_id ? names.get(g.category_id) ?? null : null),
+    payment_method: r.payment_method ?? null,
   }));
 }

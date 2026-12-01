@@ -1,8 +1,9 @@
-import { ArrowRight, CalendarClock, FileUp, Plus, ScanLine, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowRight, Banknote, CalendarClock, FileUp, Plus, ScanLine, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Donut, Lines, RankBars, usePalette } from "../components/charts";
-import { MonthPicker, TransactionList } from "../components/finance";
+import { Donut, Lines, RankBars, SplitBar, useMethodColors, usePalette } from "../components/charts";
+import { MethodIcon, MonthPicker, TransactionList } from "../components/finance";
+import { byMethod, methodLabel } from "../engine/payment";
 import { Card, EmptyState, Notice, PageHeader, Segmented, Stat } from "../components/ui";
 import { addMonths, daysInMonth, parseDay, thisMonth, toDay, today } from "../engine/dates";
 import { CATEGORY_COLORS } from "../engine/defaults";
@@ -22,6 +23,7 @@ export function Dashboard() {
   const [month, setMonth] = useMonthParam();
   const navigate = useNavigate();
   const p = usePalette();
+  const mc = useMethodColors();
   const [view, setViewState] = useState<CatView>(storedView);
   const setView = (v: CatView) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* tryb prywatny */ } };
   const txs = data!.transactions;
@@ -42,6 +44,7 @@ export function Dashboard() {
       cur, t, tp, prevSameDay, cats,
       slices: donutSlices(cats, CATEGORY_COLORS.slice(0, 8)),
       budgetRows: budgets(cur, categories),
+      methods: byMethod(cur),
       line: cumulative(txs, month, prev, upto),
       fc: isNow ? forecast(t.expense, month, upto) : null,
     };
@@ -190,6 +193,27 @@ export function Dashboard() {
         </Card>
 
         <div className="min-w-0 space-y-4 lg:col-span-2">
+        {!data!.missing.includes("payment") && m.methods.length > 0 && (() => {
+          const cash = m.methods.find((x) => x.method === "cash");
+          return (
+            <Card title="Sposób płatności" icon={<Banknote className="size-4" />}
+              subtitle={cash ? `gotówką ${moneyRound(cash.amount)} · ${plural(cash.count, "płatność", "płatności", "płatności")} · ${percent(cash.share)} wydatków` : "w tym miesiącu bez gotówki"}>
+              <SplitBar parts={m.methods.map((x) => ({ key: x.method ?? "none", value: x.amount, color: mc[x.method ?? "none"], label: methodLabel(x.method) }))} />
+              <ul className="mt-3 space-y-1.5 text-sm">
+                {m.methods.map((x) => (
+                  <li key={x.method ?? "none"} className="flex items-center gap-2">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: mc[x.method ?? "none"] }} />
+                    <MethodIcon method={x.method} className="size-3.5 text-slate-500" />
+                    <span className={`min-w-0 flex-1 truncate ${x.method === "cash" ? "font-semibold" : ""}`}>{methodLabel(x.method)}</span>
+                    <span className="shrink-0 text-xs text-slate-500 tnum dark:text-slate-400">{x.count}×</span>
+                    <span className="w-20 shrink-0 text-right font-semibold tnum">{moneyRound(x.amount)}</span>
+                    <span className="w-9 shrink-0 text-right text-xs text-slate-500 tnum dark:text-slate-400">{percent(x.share)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          );
+        })()}
         <Card title={isFuture ? `Stałe płatności – ${monthName(month)}` : "Najbliższe stałe płatności"} icon={<CalendarClock className="size-4" />}
           subtitle={isFuture ? (monthDues.length ? `razem ${moneyRound(monthDues.filter((u) => u.r.kind === "expense").reduce((a, u) => a + u.r.amount, 0))} wydatków` : undefined)
             : soon.length && leftThisMonth > 0 ? `do końca miesiąca jeszcze ${moneyRound(leftThisMonth)}` : "30 dni"}

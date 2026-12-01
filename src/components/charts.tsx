@@ -50,11 +50,13 @@ const legend = (
     formatter={(v: string) => <span className="text-xs text-slate-500 dark:text-slate-400">{v}</span>} />
 );
 
-export function Bars({ data, x, series, fmt, axisFmt, labelFmt, height = 240, onPick, highlight }: {
+export function Bars({ data, x, series, fmt, axisFmt, labelFmt, height = 240, onPick, highlight, stacked }: {
   data: object[]; x: string; series: Series[]; fmt: Fmt; axisFmt?: Fmt; labelFmt?: (l: string) => string; height?: number;
   onPick?: (xValue: string) => void;
   /** wartość osi X wyróżniona (np. wybrany miesiąc) – pozostałe słupki przygaszone */
   highlight?: string;
+  /** słupki jeden na drugim (części całości, np. sposób płatności) */
+  stacked?: boolean;
 }) {
   const p = usePalette();
   return (
@@ -68,7 +70,9 @@ export function Bars({ data, x, series, fmt, axisFmt, labelFmt, height = 240, on
         <Tooltip cursor={{ fill: "rgba(148,163,184,0.12)" }} content={<TooltipBox fmt={fmt} labelFmt={labelFmt} />} />
         {series.length > 1 && legend}
         {series.map((s) => (
-          <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} maxBarSize={28} radius={[4, 4, 0, 0]}>
+          <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} maxBarSize={stacked ? 34 : 28}
+            stackId={stacked ? "s" : undefined} stroke={stacked ? p.surface : undefined} strokeWidth={stacked ? 1 : 0}
+            radius={!stacked || s === series[series.length - 1] ? [4, 4, 0, 0] : [0, 0, 0, 0]}>
             {highlight !== undefined && data.map((d, i) => (
               <Cell key={i} fillOpacity={(d as Record<string, unknown>)[x] === highlight ? 1 : 0.45} />
             ))}
@@ -185,5 +189,27 @@ export function Donut({ slices, total, fmt, onPick, centerLabel = "razem" }: {
         ))}
       </ul>
     </div></div>
+  );
+}
+
+/** Kolory sposobów płatności – w kolejności METHODS (karta, przelew, gotówka, BLIK), sprawdzone pod kątem rozróżnialności. */
+export function useMethodColors(): Record<"card" | "transfer" | "cash" | "blik" | "none", string> {
+  const dark = usePalette() === DARK;
+  return dark
+    ? { card: "#3987e5", transfer: "#d95926", cash: "#199e70", blik: "#c98500", none: "#64748b" }
+    : { card: "#2a78d6", transfer: "#eb6834", cash: "#1baf7a", blik: "#eda100", none: "#94a3b8" };
+}
+
+/** Poziomy pasek części całości z odstępami między kawałkami (np. udział gotówki w wydatkach). */
+export function SplitBar({ parts }: { parts: { key: string; value: number; color: string; label: string }[] }) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  if (!total) return null;
+  return (
+    <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full" role="img"
+      aria-label={parts.map((p) => `${p.label} ${Math.round((p.value / total) * 100)}%`).join(", ")}>
+      {parts.filter((p) => p.value > 0).map((p) => (
+        <div key={p.key} title={`${p.label}: ${Math.round((p.value / total) * 100)}%`} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />
+      ))}
+    </div>
   );
 }

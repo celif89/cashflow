@@ -5,12 +5,19 @@ import { toDay, today } from "../engine/dates";
 import { round2 } from "../engine/money";
 import { type Duplicate, findDuplicate } from "../engine/duplicates";
 import { FREQUENCIES, frequencyLabel } from "../engine/recurring";
-import type { Kind, NewTransaction } from "../engine/types";
+import type { Kind, NewTransaction, PaymentMethod } from "../engine/types";
+import { isMethod } from "../engine/payment";
 import { deleteTransactions, insertRecurring, insertTransactions, linkFirstPayment, updateTransaction } from "../lib/data";
 import { useData } from "../lib/DataContext";
+import { MethodPicker } from "./finance";
 import { dayLabel, money, monthName } from "../lib/format";
 import { CategoryIcon } from "../lib/icons";
 import { Badge, Combobox, cx, Field, Modal, NumberInput, Segmented, useAction } from "./ui";
+
+const METHOD_KEY = "cf.lastMethod";
+/** ostatnio wybrany sposób płatności – domyślny dla kolejnego wydatku */
+const lastMethod = (): PaymentMethod | null => { try { const v = localStorage.getItem(METHOD_KEY); return isMethod(v) ? v : null; } catch { return null; } };
+const rememberMethod = (m: PaymentMethod | null) => { try { if (m) localStorage.setItem(METHOD_KEY, m); } catch { /* tryb prywatny */ } };
 
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return toDay(d); };
 
@@ -25,6 +32,7 @@ export function TransactionEditor() {
   const [day, setDay] = useState(today());
   const [merchant, setMerchant] = useState("");
   const [note, setNote] = useState("");
+  const [method, setMethod] = useState<PaymentMethod | null>(null);
   /** 0 = jednorazowo; inaczej co ile miesięcy powtarzać (nowa stała płatność) */
   const [repeat, setRepeat] = useState(0);
 
@@ -38,6 +46,7 @@ export function TransactionEditor() {
     setDay(existing?.day ?? editor.day ?? today());
     setMerchant(existing?.merchant ?? "");
     setNote(existing?.note ?? "");
+    setMethod(existing ? existing.payment_method ?? null : (editor.kind ?? "expense") === "expense" ? lastMethod() : null);
     setRepeat(0);
   }, [editor, existing]);
 
@@ -57,9 +66,11 @@ export function TransactionEditor() {
 
   async function save() {
     if (!valid) return;
+    if (kind === "expense") rememberMethod(method);
     const row: NewTransaction = {
       day, kind, amount: round2(amount!), category_id: categoryId,
       merchant: merchant.trim() || null, note: note.trim() || null, receipt_id: existing?.receipt_id ?? null,
+      payment_method: method,
     };
     const ok = await run(async () => {
       let id = existing?.id;
@@ -146,6 +157,13 @@ export function TransactionEditor() {
         </div>
 
         {dup && <DuplicateWarning dup={dup} month={day.slice(0, 7)} onGoReview={closeEditor} />}
+
+        {!data.missing.includes("payment") && (
+          <div>
+            <span className="label">Sposób płatności</span>
+            <MethodPicker value={method} onChange={setMethod} />
+          </div>
+        )}
 
         <Field label="Notatka">
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="opcjonalnie" />

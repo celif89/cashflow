@@ -7,14 +7,15 @@ import { round2, sum } from "../engine/money";
 import { bankTransactionForReceipt } from "../engine/bank";
 import { sameReceipt } from "../engine/duplicates";
 import { groupByCategory, itemsGap, receiptTransactions, sanitizeScan } from "../engine/receipt";
-import type { Receipt, ReceiptItem } from "../engine/types";
+import type { PaymentMethod, Receipt, ReceiptItem } from "../engine/types";
+import { MethodPicker } from "../components/finance";
 import { deleteReceipt, insertReceipt, insertTransactions, replaceBankTransaction } from "../lib/data";
 import { useData } from "../lib/DataContext";
 import { dayLabel, money } from "../lib/format";
 import { CategoryIcon } from "../lib/icons";
 import { type PreparedImage, prepareImage, receiptImageUrl, scanReceipt, uploadReceiptImage } from "../lib/scan";
 
-interface Draft { merchant: string; day: string; total: number | null; items: ReceiptItem[] }
+interface Draft { merchant: string; day: string; total: number | null; items: ReceiptItem[]; method: PaymentMethod | null }
 
 type Stage = { kind: "idle" } | { kind: "working"; label: string } | { kind: "review" } | { kind: "error"; message: string };
 
@@ -51,7 +52,7 @@ export function ScanPage() {
         setStage({ kind: "error", message: "Na zdjęciu nie widać paragonu. Zrób zdjęcie z bliska, przy dobrym świetle, tak żeby cały paragon był płasko w kadrze." });
         return;
       }
-      setDraft({ merchant: r.merchant ?? "", day: r.date ?? today(), total: r.total, items: r.items });
+      setDraft({ merchant: r.merchant ?? "", day: r.date ?? today(), total: r.total, items: r.items, method: r.payment_method ?? null });
       setSplit(new Set(r.items.map((i) => i.category_id)).size > 1);
       setStage({ kind: "review" });
     } catch (e) {
@@ -71,7 +72,7 @@ export function ScanPage() {
   async function save() {
     if (!draft || !draft.total || draft.total <= 0) return;
     const r = { merchant: draft.merchant.trim() || null, day: draft.day, total: round2(draft.total), items: draft.items };
-    const rows = receiptTransactions(r, split, data!.categories, fallbackCategory);
+    const rows = receiptTransactions({ ...r, payment_method: draft.method }, split, data!.categories, fallbackCategory);
     const ok = await run(async () => {
       const image_path = keepImage && img ? await uploadReceiptImage(img.blob) : null;
       const receipt_id = await insertReceipt({ ...r, image_path });
@@ -150,6 +151,13 @@ export function ScanPage() {
               <Field label="Data"><input className="input" type="date" value={draft.day} onChange={(e) => setDraft({ ...draft, day: e.target.value })} /></Field>
               <Field label="Suma z paragonu"><NumberInput value={draft.total} onChange={(v) => setDraft({ ...draft, total: v })} suffix="zł" /></Field>
             </div>
+
+            {!data!.missing.includes("payment") && (
+              <div className="mt-4">
+                <span className="label">Sposób płatności {draft.method && <span className="font-normal normal-case text-slate-400">– odczytany z paragonu, popraw w razie potrzeby</span>}</span>
+                <MethodPicker value={draft.method} onChange={(m) => setDraft({ ...draft, method: m })} />
+              </div>
+            )}
 
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between">

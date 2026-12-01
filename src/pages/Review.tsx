@@ -5,12 +5,14 @@ import { Badge, Card, cx, EmptyState, NumberInput, PageHeader, Segmented, useAct
 import { type Match, matchExisting, ownTransferReason } from "../engine/bank";
 import { round2 } from "../engine/money";
 import { frequencyLabel, installmentNo, matchRecurring } from "../engine/recurring";
-import type { NewTransaction, Recurring, Transaction } from "../engine/types";
+import { METHODS } from "../engine/payment";
+import type { NewTransaction, PaymentMethod, Recurring, Transaction } from "../engine/types";
 import { confirmPending, mergePending, mergeRecurring, skipPending } from "../lib/data";
 import { useData } from "../lib/DataContext";
 import { dayLabel, money, plural, signedMoney } from "../lib/format";
 import { CategoryIcon } from "../lib/icons";
 import { isConfident } from "../lib/importer";
+import { MethodIcon } from "../components/finance";
 
 type Filter = "all" | "bank" | "recurring";
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>;
@@ -78,6 +80,9 @@ function PendingRow({ t, match, recMatch, recurring, busy, run }: {
   const [categoryId, setCategoryId] = useState<number | null>(t.category_id);
   const [merchant, setMerchant] = useState(t.merchant ?? "");
   const [amount, setAmount] = useState<number | null>(t.amount);
+  const [method, setMethod] = useState<PaymentMethod | null>(t.payment_method ?? null);
+  const { data } = useData();
+  const showMethod = !data!.missing.includes("payment");
   const cats = activeCategories(t.kind);
   const c = categoryId !== null ? categoryById.get(categoryId) : undefined;
   const isRec = !!t.recurring_id;
@@ -89,6 +94,7 @@ function PendingRow({ t, match, recMatch, recurring, busy, run }: {
     category_id: categoryId, merchant: merchant.trim() || null,
     category_source: categoryId === t.category_id ? t.category_source ?? null : null,
     ...(isRec && amount ? { amount: round2(amount) } : {}),
+    ...(showMethod ? { payment_method: method } : {}),
   };
   const canAdd = categoryId !== null && (!isRec || (amount !== null && amount > 0));
   const add = () => run(() => confirmPending([{ t, patch }]), "Dodano do budżetu");
@@ -108,6 +114,16 @@ function PendingRow({ t, match, recMatch, recurring, busy, run }: {
             {isRec && <Badge tone="amber"><CalendarClock className="size-3" /> stała płatność</Badge>}
             {!isRec && t.category_source === "history" && categoryId === t.category_id && <Badge tone="green"><History className="size-3" /> z historii</Badge>}
             {!isRec && t.category_source === "ai" && categoryId === t.category_id && <Badge tone="brand"><Sparkles className="size-3" /> podpowiedź</Badge>}
+            {showMethod && (
+              <label className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                <MethodIcon method={method} className="size-3" />
+                <select className="bg-transparent outline-none" value={method ?? ""} aria-label="Sposób płatności"
+                  onChange={(e) => setMethod((e.target.value || null) as PaymentMethod | null)}>
+                  <option value="">sposób płatności?</option>
+                  {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </select>
+              </label>
+            )}
           </div>
           {isRec
             ? <p className="mt-0.5 text-sm font-medium">{recurring?.name ?? t.merchant}

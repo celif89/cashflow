@@ -273,6 +273,10 @@ const OWN_TRANSFER = [
 export function ownTransferReason(text: string): string | null {
   const f = ` ${fold(text)} `;
   if (OWN_TRANSFER.some((w) => f.includes(` ${w}`))) return "Wygląda na przelew między własnymi kontami lub na oszczędności – to nie wydatek ani przychód.";
+  // wypłata z bankomatu: pieniądze zamieniają się w gotówkę – wydatkiem jest dopiero to, na co ją wydasz
+  if (/ (bankomat|bankomatu|atm|wyplata gotowki) /.test(f) || f.includes(" mcc 6011 ")) {
+    return "Wypłata z bankomatu – to nie wydatek, tylko zamiana na gotówkę. Wydatki gotówkowe wpisuj osobno (sposób płatności: gotówka).";
+  }
   // MCC 4829 = przekaz pieniężny: doładowanie Revoluta, PayPala, Zen… (własny portfel)
   if (/\b(revolut|paypal|skrill|zen com|wise)\b/.test(f) && f.includes(" mcc 4829 ")) {
     return "Wygląda na doładowanie Twojego portfela (Revolut, PayPal…). Jeśli wydatki z niego wpisujesz osobno, pomiń – inaczej policzysz je dwa razy.";

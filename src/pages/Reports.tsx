@@ -1,9 +1,10 @@
-import { ChartColumn } from "lucide-react";
+import { Banknote, ChartColumn } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bars, RankBars, usePalette } from "../components/charts";
+import { Bars, RankBars, useMethodColors, usePalette } from "../components/charts";
 import { Card, EmptyState, PageHeader, Segmented } from "../components/ui";
 import { monthOf, monthRange, thisMonth } from "../engine/dates";
+import { METHODS, byMethod, monthlyByMethod } from "../engine/payment";
 import { byCategory, monthly, topMerchants } from "../engine/stats";
 import { useData } from "../lib/DataContext";
 import { axisMoney, money, moneyRound, monthName, monthShort, percent } from "../lib/format";
@@ -18,6 +19,8 @@ export function ReportsPage() {
   const [range, setRange] = useState<Range>("12");
   const expenseCats = activeCategories("expense");
   const [catId, setCatId] = useState<number | null>(expenseCats[0]?.id ?? null);
+  const [measure, setMeasure] = useState<"amount" | "count">("amount");
+  const mc = useMethodColors();
 
   const r = useMemo(() => {
     // zaczynamy od pierwszego miesiąca z danymi – bez pustych słupków sprzed rozpoczęcia budżetu
@@ -34,10 +37,12 @@ export function ReportsPage() {
       cats: byCategory(txs, data!.categories),
       trend: catId !== null ? monthly(txs, months, catId) : [],
       shops: topMerchants(txs, 10),
+      byMethodMonths: monthlyByMethod(txs, months, measure),
+      methodTotals: byMethod(txs),
       sumExpense: series.reduce((a, s) => a + s.expense, 0),
       sumIncome: series.reduce((a, s) => a + s.income, 0),
     };
-  }, [data, range, catId]);
+  }, [data, range, catId, measure]);
 
   if (data!.transactions.length === 0) {
     return (
@@ -109,6 +114,21 @@ export function ReportsPage() {
           </Card>
         </div>
       </div>
+
+      {!data!.missing.includes("payment") && r.methodTotals.length > 0 && (() => {
+        const cash = r.methodTotals.find((x) => x.method === "cash");
+        const keys = [...METHODS.map((m) => m.value), "none" as const].filter((k) => r.methodTotals.some((x) => (x.method ?? "none") === k));
+        return (
+          <Card className="mt-4" title="Sposób płatności" icon={<Banknote className="size-4" />}
+            subtitle={cash ? `gotówką w całym okresie ${moneyRound(cash.amount)} (${percent(cash.share)} wydatków, ${cash.count} płatności)` : "w tym okresie bez płatności gotówką"}
+            actions={<Segmented value={measure} onChange={setMeasure} options={[{ value: "amount", label: "Kwota" }, { value: "count", label: "Liczba" }]} />}>
+            <Bars data={r.byMethodMonths} x="month" stacked labelFmt={monthShort}
+              fmt={measure === "amount" ? money : (v) => `${v}×`} axisFmt={measure === "amount" ? axisMoney : (v) => String(v)}
+              onPick={(m) => navigate(m === thisMonth() ? "/" : `/?m=${m}`)}
+              series={keys.map((k) => ({ key: k, name: k === "none" ? "Nie podano" : METHODS.find((m) => m.value === k)!.label, color: mc[k] }))} />
+          </Card>
+        );
+      })()}
 
       <Card className="mt-4" title="Tabela miesięcy" pad={false}>
         <div className="overflow-x-auto px-2 pb-3">

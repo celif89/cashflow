@@ -31,6 +31,9 @@ Ten sam plik zakłada też prywatny „kubełek” `cf-receipts` na zdjęcia par
 7. I czwarty plik (raty, wersja 1.5.0):
    https://github.com/celif89/cashflow/blob/claude/gracious-lovelace-4mtl7k/supabase/migrations/20261123000000_installments.sql
 
+8. I piąty plik (sposób płatności, wersja 1.6.0):
+   https://github.com/celif89/cashflow/blob/claude/gracious-lovelace-4mtl7k/supabase/migrations/20261201000000_payment_method.sql
+
 > **Aktualizujesz?** Uruchom tylko pliki, których jeszcze nie uruchamiałeś, po kolei (każdy kolejny
 > korzysta z poprzednich). Dotychczasowe dane zostają. Gdy któregoś brakuje, aplikacja pokaże, który
 > plik uruchomić.
@@ -151,6 +154,22 @@ z istniejącym wpisem, a przycisk zmieni się na **Dodaj mimo to**. Aplikacja os
 
 Zakupy w tym samym sklepie kilka razy w miesiącu (Biedronka, stacja paliw) ostrzeżenia nie wywołują.
 Przy skanowaniu aplikacja ostrzega też, gdy ten sam paragon jest już zapisany.
+
+## Sposób płatności
+
+Przy każdym wydatku możesz zaznaczyć: **karta, gotówka, przelew albo BLIK** (kliknięcie zaznaczonego
+odznacza). Przy ręcznym wpisie aplikacja podpowiada ostatnio wybrany sposób. Sam uzupełnia się:
+
+- z wyciągu – „Transakcja kartą” to karta, „Przelew”, „Zlecenie stałe”, „Spłata kredytu” to przelew, „BLIK” to BLIK,
+- z paragonu – Claude odczytuje formę płatności z dołu paragonu (możesz ją poprawić przed zapisem),
+- ze stałej płatności – ustaw jej sposób (np. kredyt – przelew) w Ustawieniach → Stałe płatności.
+
+Na **Pulpicie** karta „Sposób płatności” pokazuje, ile w miesiącu zapłaciłeś gotówką (kwota, liczba
+płatności, udział w wydatkach), w **Raportach** jest wykres miesiąc po miesiącu, a w **Transakcjach**
+filtr po sposobie płatności.
+
+Wypłatę z bankomatu z wyciągu aplikacja proponuje pominąć – to zamiana pieniędzy na gotówkę, nie wydatek.
+Wydatki gotówkowe wpisuj wtedy osobno, ze sposobem płatności „gotówka”.
 
 ## Konto dla drugiej osoby
 

@@ -12,7 +12,7 @@ import { deleteRecurring, deleteTransactions, insertRecurring, type RecurringInp
 import { useData } from "../lib/DataContext";
 import { dayLabel, money, moneyRound } from "../lib/format";
 import { CategoryIcon } from "../lib/icons";
-import { MigrationNotice } from "../components/finance";
+import { MethodPicker, MigrationNotice } from "../components/finance";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -187,6 +187,8 @@ function RecurringModal({ value, allTx, canInstallments, busy, onClose, onSave, 
   const choices = current && !cats.includes(current) ? [...cats, current] : cats;
   const now = today();
   const isNew = !("id" in value);
+  const { data } = useData();
+  const canPayment = !data!.missing.includes("payment");
   const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(v.start_date);
 
   // raty: liczba wszystkich i ile spłacono
@@ -247,6 +249,12 @@ function RecurringModal({ value, allTx, canInstallments, busy, onClose, onSave, 
           <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={v.variable_amount} onChange={(e) => set({ variable_amount: e.target.checked })} />
           <span>Kwota zmienna (prąd, woda, gaz) – właściwą wpiszę przy zatwierdzeniu</span>
         </label>
+        {canPayment && (
+          <div>
+            <span className="label">Sposób płatności</span>
+            <MethodPicker value={v.payment_method ?? null} onChange={(m) => set({ payment_method: m })} />
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Kategoria">
             <select className="input" value={v.category_id ?? ""} onChange={(e) => set({ category_id: e.target.value ? Number(e.target.value) : null })}>

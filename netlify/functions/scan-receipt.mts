@@ -15,6 +15,8 @@ const ReceiptSchema = z.object({
     amount: z.number().describe("Wartość pozycji w zł po rabatach (cena × ilość − rabat); rabat bez przypisanego produktu jako osobna ujemna pozycja"),
     category_id: z.number().int().nullable().describe("id kategorii z listy albo null, gdy żadna nie pasuje"),
   })),
+  payment_method: z.enum(["card", "cash", "blik"]).nullable()
+    .describe("Sposób zapłaty z dołu paragonu: KARTA / KARTA PŁATNICZA / VISA → card, GOTÓWKA → cash, BLIK → blik; null, gdy nie widać"),
 });
 
 const SYSTEM = `Odczytujesz zdjęcia polskich paragonów fiskalnych i zwracasz ich treść jako dane.
@@ -26,6 +28,7 @@ Zasady:
 - Kaucję za butelki traktuj jak zwykłą pozycję (zwrot kaucji – kwota ujemna).
 - Suma wartości pozycji powinna dać kwotę SUMA PLN. Jeśli części paragonu nie da się odczytać, zwróć to, co czytelne, i prawdziwą sumę z paragonu.
 - merchant: nazwa handlowa sieci lub sklepu, nie nazwa spółki (np. „Biedronka”, a nie „Jeronimo Martins Polska S.A.”).
+- payment_method: na dole paragonu bywa forma płatności (np. „Karta płatnicza”, „Gotówka”, „BLIK”); jeśli jej nie ma, null.
 - category_id wybieraj wyłącznie z podanej listy kategorii użytkownika. Przypisuj każdą pozycję osobno – na jednym paragonie mogą być np. jedzenie i chemia.
 - Jeśli zdjęcie nie przedstawia paragonu ani faktury, zwróć pustą listę pozycji, total 0, merchant null i date null.`;
 

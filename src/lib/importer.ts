@@ -3,6 +3,7 @@ import {
   type BankLine, buildHistory, decodeBytes, detectDelimiter, detectLayout, type Layout, layoutOk, layoutSignature,
   maskForAi, ownTransferReason, parseCsv, suggestFromHistory, toLines,
 } from "../engine/bank";
+import { methodFromBankText } from "../engine/payment";
 import { parsePdfStatement, type PdfItem } from "../engine/pdfStatement";
 import type { Category, NewTransaction, Transaction } from "../engine/types";
 import type { AppData } from "./data";
@@ -75,6 +76,7 @@ export function prepare(lines: BankLine[], data: AppData): Prepared {
     rows.push({
       day: l.day, amount: l.amount, kind: l.kind, category_id: h?.category_id ?? null, merchant: h?.merchant ?? null,
       note: null, receipt_id: null, bank_ref: l.ref, bank_text: l.text, category_source: h ? "history" : null,
+      payment_method: methodFromBankText(l.text),
     });
     if (!h && !own) aiNeeded.push(rows.length - 1);
   }

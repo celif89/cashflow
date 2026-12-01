@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import { ArrowLeftRight, Banknote, ChevronLeft, ChevronRight, CreditCard, type LucideIcon, Receipt, Smartphone } from "lucide-react";
 import { addMonths, thisMonth } from "../engine/dates";
-import type { Transaction } from "../engine/types";
+import { METHODS, methodLabel } from "../engine/payment";
+import type { PaymentMethod, Transaction } from "../engine/types";
 import { useData } from "../lib/DataContext";
 import { dayLong, money, monthName, signedMoney } from "../lib/format";
 import { CategoryIcon } from "../lib/icons";
@@ -35,7 +36,13 @@ export function TransactionRow({ t }: { t: Transaction }) {
           <span className="truncate">{title}</span>
           {t.receipt_id && <Receipt className="size-3.5 shrink-0 text-slate-400" aria-label="z paragonu" />}
         </div>
-        {sub && <div className="truncate text-xs text-slate-500 dark:text-slate-400">{sub}</div>}
+        {(sub || t.payment_method) && (
+          <div className="flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">
+            {t.payment_method && <span className="inline-flex shrink-0 items-center gap-1" title={methodLabel(t.payment_method)}><MethodIcon method={t.payment_method} className="size-3" />{!sub && methodLabel(t.payment_method)}</span>}
+            {t.payment_method && sub && <span>·</span>}
+            {sub && <span className="truncate">{sub}</span>}
+          </div>
+        )}
       </div>
       <div className={cx("shrink-0 text-sm font-semibold tnum", t.kind === "income" && "text-emerald-600 dark:text-emerald-400")}>
         {signedMoney(t.amount, t.kind)}
@@ -81,5 +88,30 @@ export function MigrationNotice({ k }: { k: MigrationKey }) {
       otwórz plik <span className="font-mono text-xs">{m.file}</span>, skopiuj całość, w Supabase wejdź w <b>SQL Editor → New query</b>,
       wklej i kliknij <b>Run</b>. Potem odśwież tę stronę.
     </Notice>
+  );
+}
+
+const METHOD_ICONS: Record<PaymentMethod, LucideIcon> = { card: CreditCard, cash: Banknote, transfer: ArrowLeftRight, blik: Smartphone };
+
+export function MethodIcon({ method, className = "size-3.5" }: { method: PaymentMethod | null | undefined; className?: string }) {
+  if (!method || !METHOD_ICONS[method]) return null;
+  const Icon = METHOD_ICONS[method];
+  return <Icon className={className} aria-label={methodLabel(method)} />;
+}
+
+/** Wybór sposobu płatności (kliknięcie wybranego odznacza – „nie podano”). */
+export function MethodPicker({ value, onChange }: { value: PaymentMethod | null; onChange: (m: PaymentMethod | null) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sposób płatności">
+      {METHODS.map((m) => (
+        <button key={m.value} type="button" role="radio" aria-checked={value === m.value} onClick={() => onChange(value === m.value ? null : m.value)}
+          className={cx("inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition",
+            value === m.value
+              ? "border-brand-500 bg-brand-50 text-brand-800 ring-2 ring-brand-500/20 dark:bg-brand-500/10 dark:text-brand-200"
+              : "border-slate-200 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:text-slate-300")}>
+          <MethodIcon method={m.value} className="size-4" /> {m.label}
+        </button>
+      ))}
+    </div>
   );
 }

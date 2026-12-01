@@ -1,5 +1,8 @@
 export type Kind = "expense" | "income";
 
+/** Sposób płatności (null = nie podano). */
+export type PaymentMethod = "card" | "cash" | "transfer" | "blik";
+
 export interface Category {
   id: number;
   name: string;
@@ -32,6 +35,8 @@ export interface Transaction {
   /** płatność ze stałej pozycji (np. Netflix) i jej termin */
   recurring_id?: number | null;
   recurring_due?: string | null;
+  /** karta, gotówka, przelew, BLIK; null = nie podano */
+  payment_method?: PaymentMethod | null;
 }
 
 export type NewTransaction = Omit<Transaction, "id" | "created_at">;
@@ -60,6 +65,8 @@ export interface ScanResult {
   date: string | null;
   total: number;
   items: ReceiptItem[];
+  /** odczytany z paragonu sposób płatności (KARTA, GOTÓWKA…) */
+  payment_method?: PaymentMethod | null;
 }
 
 /** Stała płatność: co `every_months` miesięcy, w dniu miesiąca z `start_date`. */
@@ -80,4 +87,6 @@ export interface Recurring {
   installments_total?: number | null;
   /** raty spłacone przed terminem `start_date` (8 z 10 → `start_date` to termin 9. raty) */
   installments_paid_before?: number;
+  /** domyślny sposób płatności, przenoszony na każdą płatność */
+  payment_method?: PaymentMethod | null;
 }

@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.6.0 – 2026-12-01
+
+Sposób płatności.
+
+- Nowe: sposób płatności przy każdej transakcji – karta, gotówka, przelew albo BLIK; przy ręcznym wpisie podpowiadany ostatnio wybrany.
+- Nowe: uzupełnia się sam – z wyciągu, z paragonu (odczyt „Karta” / „Gotówka”) i ze stałej płatności.
+- Nowe: karta „Sposób płatności” na Pulpicie (ile gotówką w miesiącu), wykres miesiąc po miesiącu w Raportach, filtr w Transakcjach, kolumna w eksporcie CSV.
+- Ulepszone: wypłata z bankomatu z wyciągu proponowana do pominięcia (zamiana na gotówkę, nie wydatek).
+
 ## 1.5.2 – 2026-11-23
 
 Przyszłe miesiące i porządki w ratach.

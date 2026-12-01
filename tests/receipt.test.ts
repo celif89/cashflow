@@ -70,11 +70,11 @@ describe("rozbijanie paragonu na kategorie", () => {
 describe("eksport CSV", () => {
   it("średniki, przecinek dziesiętny, minus dla wydatków, cudzysłowy", () => {
     const csv = transactionsCsv([
-      { id: 2, day: "2026-11-02", amount: 12.5, kind: "expense", category_id: 1, merchant: "Sklep; „Pod lipą”", note: null, receipt_id: 7 },
+      { id: 2, day: "2026-11-02", amount: 12.5, kind: "expense", category_id: 1, merchant: "Sklep; „Pod lipą”", note: null, receipt_id: 7, payment_method: "cash" },
       { id: 1, day: "2026-11-01", amount: 5000, kind: "income", category_id: 4, merchant: null, note: "listopad", receipt_id: null },
     ], cats);
     const lines = csv.replace("﻿", "").split("\r\n");
-    expect(lines[1]).toBe("2026-11-01;przychód;5000,00;Pensja;;listopad;");
-    expect(lines[2]).toBe("2026-11-02;wydatek;-12,50;Spożywcze;\"Sklep; „Pod lipą”\";;tak");
+    expect(lines[1]).toBe("2026-11-01;przychód;5000,00;Pensja;;listopad;;");
+    expect(lines[2]).toBe("2026-11-02;wydatek;-12,50;Spożywcze;\"Sklep; „Pod lipą”\";;tak;Gotówka");
   });
 });

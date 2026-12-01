@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MonthPicker, TransactionList } from "../components/finance";
 import { Card, EmptyState, PageHeader, Segmented } from "../components/ui";
+import { METHODS } from "../engine/payment";
 import { inMonth, totals, fold } from "../engine/stats";
 import { useData } from "../lib/DataContext";
 import { money, txCount } from "../lib/format";
@@ -16,6 +17,7 @@ export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
   const [kind, setKind] = useState<KindFilter>("all");
   const [q, setQ] = useState("");
+  const [method, setMethod] = useState<string>("all"); // all | none | card | cash | transfer | blik
   const cat = params.get("k"); // id kategorii albo "none"
   // wyszukiwanie przeszukuje wszystkie miesiące
   const searching = q.trim().length >= 2;
@@ -23,13 +25,14 @@ export function TransactionsPage() {
   const list = useMemo(() => {
     let txs = searching ? data!.transactions : inMonth(data!.transactions, month);
     if (kind !== "all") txs = txs.filter((t) => t.kind === kind);
+    if (method !== "all") txs = txs.filter((t) => (method === "none" ? !t.payment_method : t.payment_method === method));
     if (cat) txs = txs.filter((t) => (cat === "none" ? t.category_id === null : String(t.category_id) === cat));
     if (searching) {
       const f = fold(q);
       txs = txs.filter((t) => fold([t.merchant, t.note, t.category_id ? categoryById.get(t.category_id)?.name : "", String(t.amount).replace(".", ",")].join(" ")).includes(f));
     }
     return txs;
-  }, [data, month, kind, cat, q, searching, categoryById]);
+  }, [data, month, kind, cat, q, searching, categoryById, method]);
 
   const t = totals(list);
   const catName = cat === "none" ? "Bez kategorii" : cat ? categoryById.get(Number(cat))?.name : null;
@@ -56,6 +59,13 @@ export function TransactionsPage() {
         </div>
         <Segmented value={kind} onChange={setKind}
           options={[{ value: "all", label: "Wszystkie" }, { value: "expense", label: "Wydatki" }, { value: "income", label: "Przychody" }]} />
+        {!data!.missing.includes("payment") && (
+          <select className="input w-auto py-2 text-sm" value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Sposób płatności">
+            <option value="all">Każdy sposób płatności</option>
+            {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            <option value="none">Nie podano</option>
+          </select>
+        )}
         {catName && (
           <button className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1.5 text-sm font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-300" onClick={clearCat}>
             {catName} <X className="size-3.5" />

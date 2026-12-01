@@ -6,6 +6,7 @@ export const MIGRATIONS = {
   bank: { file: "20261120000000_bank_import.sql", version: "1.1.0", what: "import z banku" },
   recurring: { file: "20261122000000_recurring.sql", version: "1.2.0", what: "stałe płatności" },
   installments: { file: "20261123000000_installments.sql", version: "1.5.0", what: "raty" },
+  payment: { file: "20261201000000_payment_method.sql", version: "1.6.0", what: "sposób płatności" },
 } as const;
 
 export type MigrationKey = keyof typeof MIGRATIONS;
@@ -17,6 +18,7 @@ const COLUMN_TO_MIGRATION: Record<string, MigrationKey> = {
   status: "bank", bank_ref: "bank", bank_text: "bank", category_source: "bank",
   recurring_id: "recurring", recurring_due: "recurring",
   installments_total: "installments", installments_paid_before: "installments",
+  payment_method: "payment",
 };
 
 /** Która migracja jest potrzebna, sądząc po błędzie Supabase (null = to inny błąd). */

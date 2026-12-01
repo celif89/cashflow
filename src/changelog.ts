@@ -12,6 +12,17 @@ export const APP_VERSION: string = __APP_VERSION__;
 
 export const RELEASES: Release[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-01",
+    title: "Sposób płatności",
+    changes: [
+      { kind: "new", text: "Przy każdej transakcji sposób płatności: karta, gotówka, przelew albo BLIK. Przy ręcznym wpisie aplikacja podpowiada ostatnio wybrany." },
+      { kind: "new", text: "Uzupełnia się sam: z wyciągu (transakcja kartą, przelew, BLIK), z paragonu (Claude odczytuje „Karta” / „Gotówka” z dołu paragonu) i ze stałej płatności, która ma ustawiony swój sposób." },
+      { kind: "new", text: "Pulpit: karta „Sposób płatności” – ile w miesiącu zapłacono gotówką, kartą, przelewem i BLIK-iem (kwota, liczba płatności, udział). Raporty: wykres miesiąc po miesiącu (kwota albo liczba płatności). Transakcje: filtr po sposobie płatności; sposób płatności także w eksporcie CSV." },
+      { kind: "improved", text: "Wypłata z bankomatu z wyciągu jest proponowana do pominięcia – to zamiana na gotówkę, a nie wydatek." },
+    ],
+  },
+  {
     version: "1.5.2",
     date: "2026-11-23",
     title: "Przyszłe miesiące i porządki w ratach",

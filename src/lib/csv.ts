@@ -1,10 +1,11 @@
+import { methodLabel } from "../engine/payment";
 import type { Category, Transaction } from "../engine/types";
 
 /** CSV dla polskiego Excela: średnik jako separator, przecinek dziesiętny, BOM UTF-8. */
 export function transactionsCsv(txs: Transaction[], categories: Category[]): string {
   const names = new Map(categories.map((c) => [c.id, c.name]));
   const esc = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const head = ["Data", "Rodzaj", "Kwota", "Kategoria", "Sklep / od kogo", "Notatka", "Z paragonu"];
+  const head = ["Data", "Rodzaj", "Kwota", "Kategoria", "Sklep / od kogo", "Notatka", "Z paragonu", "Sposób płatności"];
   const rows = [...txs]
     .sort((a, b) => a.day.localeCompare(b.day) || a.id - b.id)
     .map((t) => [
@@ -15,6 +16,7 @@ export function transactionsCsv(txs: Transaction[], categories: Category[]): str
       t.merchant ?? "",
       t.note ?? "",
       t.receipt_id ? "tak" : "",
+      t.payment_method ? methodLabel(t.payment_method) : "",
     ].map(esc).join(";"));
   return "﻿" + [head.join(";"), ...rows].join("\r\n");
 }

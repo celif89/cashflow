@@ -66,6 +66,12 @@ export async function loadAll(): Promise<AppData> {
     const { error } = await supabase.from("cf_recurring").select("installments_total").limit(1);
     if (error && missingMigration(error.message) === "installments") missing.add("installments");
   }
+  // sposób płatności (1.6.0): czy jest już kolumna – do tego czasu pole nie jest wysyłane
+  {
+    const { error } = await supabase.from("cf_transactions").select("payment_method").limit(1);
+    paymentColumn = !(error && missingMigration(error.message) === "payment");
+    if (!paymentColumn) missing.add("payment");
+  }
   // stałe płatności, których termin minął – do zatwierdzenia
   if (rec.length && (await materializeDues(rec, transactions, new Set(refs.map((r) => r.ref))))) {
     transactions = await fetchAll<Transaction>("cf_transactions", [["day", false], ["id", false]]);
@@ -94,7 +100,7 @@ async function materializeDues(list: Recurring[], txs: Transaction[], refs: Set<
   if (!due.length) return false;
   const rows = due.map(({ r, due: d }) => ({
     day: d, amount: r.amount, kind: r.kind, category_id: r.category_id, merchant: r.merchant || r.name, note: null,
-    status: "pending", recurring_id: r.id, recurring_due: d,
+    status: "pending", recurring_id: r.id, recurring_due: d, ...(paymentColumn ? { payment_method: r.payment_method ?? null } : {}),
   }));
   // ignoreDuplicates: gdy aplikacja otwarta na dwóch urządzeniach, druga kopia się nie doda
   const { error } = await supabase.from("cf_transactions").upsert(rows, { onConflict: "user_id,recurring_id,recurring_due", ignoreDuplicates: true });
@@ -106,15 +112,26 @@ async function seedCategories() {
   await saveSetting("seeded", "1");
 }
 
+// --- sposób płatności (1.6.0) -------------------------------------------------------
+/** Czy w bazie jest już kolumna payment_method; do czasu migracji pola nie wysyłamy wcale. */
+let paymentColumn = true;
+
+/** Usuwa payment_method z wysyłanych danych, gdy w bazie nie ma jeszcze tej kolumny. */
+function withPayment<T extends object>(row: T): T {
+  if (paymentColumn || !("payment_method" in row)) return row;
+  const { payment_method: _m, ...rest } = row as T & { payment_method?: unknown };
+  return rest as T;
+}
+
 // --- transakcje -----------------------------------------------------------------
 export async function insertTransactions(rows: NewTransaction[]): Promise<number[]> {
   if (!rows.length) return [];
-  const res = check(await supabase.from("cf_transactions").insert(rows).select("id")) as { id: number }[];
+  const res = check(await supabase.from("cf_transactions").insert(rows.map(withPayment)).select("id")) as { id: number }[];
   return res.map((r) => r.id);
 }
 
 export async function updateTransaction(id: number, row: Partial<NewTransaction>) {
-  check(await supabase.from("cf_transactions").update({ ...row, updated_at: new Date().toISOString() }).eq("id", id));
+  check(await supabase.from("cf_transactions").update({ ...withPayment(row), updated_at: new Date().toISOString() }).eq("id", id));
 }
 
 export async function deleteTransactions(ids: number[]) {
@@ -161,7 +178,7 @@ export async function saveSetting(key: string, value: string) {
 // --- import z banku -----------------------------------------------------------------
 export async function insertPending(rows: NewTransaction[]) {
   for (let i = 0; i < rows.length; i += 500) {
-    check(await supabase.from("cf_transactions").insert(rows.slice(i, i + 500).map((r) => ({ ...r, status: "pending" }))));
+    check(await supabase.from("cf_transactions").insert(rows.slice(i, i + 500).map((r) => withPayment({ ...r, status: "pending" }))));
   }
 }
 
@@ -172,7 +189,7 @@ async function addRefs(refs: string[], action: "added" | "merged" | "skipped") {
 /** Zatwierdza pozycje z wyciągu (z poprawkami użytkownika). */
 export async function confirmPending(items: { t: Transaction; patch?: Partial<NewTransaction> }[]) {
   for (const { t, patch } of items) {
-    check(await supabase.from("cf_transactions").update({ ...patch, status: "confirmed", updated_at: new Date().toISOString() }).eq("id", t.id));
+    check(await supabase.from("cf_transactions").update(withPayment({ ...patch, status: "confirmed", updated_at: new Date().toISOString() })).eq("id", t.id));
   }
   await addRefs(items.map((i) => refOf(i.t)).filter((r): r is string => !!r), "added");
 }
@@ -181,6 +198,11 @@ export async function confirmPending(items: { t: Transaction; patch?: Partial<Ne
 export async function mergePending(t: Transaction, target: { type: "receipt" | "transaction"; id: number }) {
   const table = target.type === "receipt" ? "cf_receipts" : "cf_transactions";
   check(await supabase.from(table).update({ bank_ref: t.bank_ref }).eq("id", target.id));
+  // sposób płatności z wyciągu jest pewny – uzupełniamy go tam, gdzie nie był podany
+  if (paymentColumn && t.payment_method) {
+    const q = supabase.from("cf_transactions").update({ payment_method: t.payment_method }).is("payment_method", null);
+    check(await (target.type === "receipt" ? q.eq("receipt_id", target.id) : q.eq("id", target.id)));
+  }
   check(await supabase.from("cf_transactions").delete().eq("id", t.id));
   if (t.bank_ref) await addRefs([t.bank_ref], "merged");
 }
@@ -205,6 +227,7 @@ export async function mergeRecurring(p: Transaction, target: Transaction) {
   if (target.status === "pending") {
     if (p.category_id !== null) Object.assign(patch, { category_id: p.category_id, category_source: "history" });
     if (p.merchant) patch.merchant = p.merchant;
+    if (paymentColumn && !target.payment_method && p.payment_method) patch.payment_method = p.payment_method;
   }
   check(await supabase.from("cf_transactions").delete().eq("id", p.id));
   check(await supabase.from("cf_transactions").update(patch).eq("id", target.id));
@@ -216,12 +239,12 @@ export async function mergeRecurring(p: Transaction, target: Transaction) {
 export type RecurringInput = Omit<Recurring, "id">;
 
 export async function insertRecurring(r: RecurringInput): Promise<number> {
-  const row = check(await supabase.from("cf_recurring").insert(r).select("id").single()) as { id: number };
+  const row = check(await supabase.from("cf_recurring").insert(withPayment(r)).select("id").single()) as { id: number };
   return row.id;
 }
 
 export async function updateRecurring(id: number, r: Partial<RecurringInput>) {
-  check(await supabase.from("cf_recurring").update(r).eq("id", id));
+  check(await supabase.from("cf_recurring").update(withPayment(r)).eq("id", id));
 }
 
 /** Usuwa stałą pozycję i czekające z niej płatności (zatwierdzone zostają w historii). */
