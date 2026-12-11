@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dueDates, frequencyLabel, installmentNo, installmentStatus, isScheduled, lastDue, staleDues, matchRecurring, missingDues, monthlyCost, nextDue, nthDue,
-  plannedCumulative, recurringRef, refOf, resetInstallments, suggestRecurring, upcoming,
+  plannedCumulative, projectMonth, recurringRef, refOf, resetInstallments, suggestRecurring, upcoming,
 } from "../src/engine/recurring";
 import { donutSlices, type CategoryTotal } from "../src/engine/stats";
 import type { Category, Recurring, Transaction } from "../src/engine/types";
@@ -210,5 +210,42 @@ describe("raty zapisane z góry", () => {
     const early = tx({ recurring_id: 12, recurring_due: "2026-12-21", day: "2026-12-21", amount: 300 });
     expect(installmentStatus(loan, [early], "2026-11-23")).toMatchObject({ paid: 0, ahead: 1, remaining: 24 });
     expect(installmentStatus(loan, [early], "2026-12-21")).toMatchObject({ paid: 1, ahead: 0, remaining: 23 });
+  });
+});
+
+describe("prognoza do końca miesiąca ze stałych płatności", () => {
+  const list = [
+    rec({ id: 1, amount: 43, start_date: "2026-01-15" }), // 15.
+    rec({ id: 2, name: "Czynsz", amount: 1850, start_date: "2026-01-05" }), // 5. – już minęło
+    rec({ id: 3, name: "Kredyt", amount: 300, start_date: "2026-12-21", installments_total: 24, installments_paid_before: 0 }),
+    rec({ id: 4, name: "Wypłata", kind: "income", amount: 8400, start_date: "2026-01-10" }),
+  ];
+  it("od dziś: suma wydatków + czekające stałe płatności, potem kolejne w dniu terminu", () => {
+    const czynszCzeka = tx({ status: "pending", recurring_id: 2, recurring_due: "2026-12-05", day: "2026-12-05", amount: 1850 });
+    const p = projectMonth(1000, list, [czynszCzeka], "2026-12", 11)!;
+    expect(p.byDay).toHaveLength(31);
+    expect(p.byDay[9]).toBeNull(); // 10.12 – przed dziś
+    expect(p.byDay[10]).toBe(1000); // dziś – tam, gdzie kończy się linia ciągła
+    expect(p.byDay[11]).toBe(2850); // od jutra + czekający czynsz
+    expect(p.byDay[14]).toBe(2893); // 15.12 Netflix
+    expect(p.byDay[20]).toBe(3193); // 21.12 rata kredytu
+    expect(p.byDay[30]).toBe(3193);
+    expect(p).toMatchObject({ remaining: 343, pending: 1850, count: 3, end: 3193 });
+  });
+  it("nic nie zostało do zapłaty albo ostatni dzień miesiąca → brak prognozy", () => {
+    expect(projectMonth(1000, [rec({ start_date: "2026-01-05" })], [], "2026-12", 11)).toBeNull();
+    expect(projectMonth(1000, list, [], "2026-12", 31)).toBeNull();
+  });
+  it("rata zapisana z góry liczy się raz – w swoim dniu, bez drugiego terminu", () => {
+    const early = tx({ recurring_id: 3, recurring_due: "2026-12-21", day: "2026-12-21", amount: 300 });
+    const p = projectMonth(1000, list, [early], "2026-12", 11)!;
+    expect(p.end).toBe(1000 + 43 + 300);
+    expect(p.byDay[20]).toBe(1343);
+  });
+  it("oś dłuższa niż miesiąc (listopad na tle 31-dniowego października) – dni poza miesiącem puste", () => {
+    const p = projectMonth(0, [rec({ start_date: "2026-01-20" })], [], "2026-11", 10, 31)!;
+    expect(p.byDay).toHaveLength(31);
+    expect(p.byDay[29]).toBe(43);
+    expect(p.byDay[30]).toBeNull();
   });
 });

@@ -284,3 +284,59 @@ export function resetInstallments(r: Recurring, paidNow: number, today: string):
   while (nthDue(r, n) <= today && n < 1200) n++;
   return { start_date: nthDue(r, n), installments_paid_before: Math.max(0, Math.min(paidNow, r.installments_total ?? paidNow)) };
 }
+
+export interface MonthProjection {
+  /** narastająco: null przed dzisiejszym dniem, od dziś – wydatki do dziś + stałe płatności do danego dnia */
+  byDay: (number | null)[];
+  /** stałe płatności, które jeszcze przyjdą w tym miesiącu (po dzisiejszym dniu) */
+  remaining: number;
+  /** czekające w „Do sprawdzenia” stałe płatności z tego miesiąca (termin już minął, niezatwierdzone) */
+  pending: number;
+  count: number;
+  end: number;
+}
+
+/**
+ * Prognoza do końca bieżącego miesiąca na podstawie stałych płatności: startuje z dzisiejszej sumy
+ * wydatków, dolicza czekające stałe płatności z tego miesiąca (od jutra), kolejne terminy – w ich dniu,
+ * i wpisy z datą w przyszłości (np. rata zapisana z góry) – też w ich dniu. Termin, który ma już swój
+ * wpis, nie liczy się drugi raz.
+ */
+export function projectMonth(spentToday: number, list: Recurring[], txs: Transaction[], month: string, todayDay: number, len = daysInMonth(month)): MonthProjection | null {
+  const days = daysInMonth(month);
+  if (todayDay >= days) return null;
+  const perDay = Array(days + 1).fill(0);
+  const have = new Set<string>();
+  let count = 0, pendingGr = 0;
+  for (const t of txs) {
+    if (t.recurring_id && t.recurring_due) have.add(recurringRef(t.recurring_id, t.recurring_due));
+    if (t.kind !== "expense" || t.day.slice(0, 7) !== month) continue;
+    const d = Number(t.day.slice(8, 10));
+    if (t.status === "pending") {
+      if (t.recurring_id) { pendingGr += toGr(t.amount); count++; }
+    } else if (d > todayDay) {
+      perDay[d] += toGr(t.amount); // zapisane z góry
+      count++;
+    }
+  }
+  for (const r of list) {
+    if (!r.active || r.kind !== "expense") continue;
+    for (const due of dueDates(r, `${month}-${pad(todayDay + 1)}`, `${month}-${pad(days)}`)) {
+      if (have.has(recurringRef(r.id, due))) continue;
+      perDay[Number(due.slice(8, 10))] += toGr(r.amount);
+      count++;
+    }
+  }
+  const remainingGr = perDay.reduce((a, x) => a + x, 0);
+  if (!remainingGr && !pendingGr) return null;
+  const byDay: (number | null)[] = [];
+  // dziś linia zaczyna się dokładnie tam, gdzie kończy się ciągła; czekające płatności – od następnego dnia
+  let acc = toGr(spentToday);
+  for (let d = 1; d <= len; d++) {
+    if (d < todayDay || d > days) { byDay.push(null); continue; }
+    if (d === todayDay + 1) acc += pendingGr;
+    if (d > todayDay) acc += perDay[d];
+    byDay.push(acc / 100);
+  }
+  return { byDay, remaining: remainingGr / 100, pending: pendingGr / 100, count, end: acc / 100 };
+}

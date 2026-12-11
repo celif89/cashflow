@@ -138,6 +138,8 @@ miesiąca obowiązuje dalej (31. w krótszym miesiącu = ostatni dzień).
   (np. 10 i 8), a jako datę – termin najbliższej raty. Każda zatwierdzona rata podbija licznik
   („spłacono 9 z 10”), a po ostatniej płatność sama się kończy. Jeśli licznik się rozjedzie, popraw
   w edycji „Spłacono rat” – harmonogram przeliczy się od następnej raty.
+- Na wykresie **Wydatki narastająco** przerywana niebieska linia przedłuża bieżący miesiąc do jego końca:
+  od dzisiejszej sumy wydatków, z kolejnymi stałymi płatnościami w dniach ich terminów (bez codziennych zakupów).
 - Na Pulpicie widać stałe płatności z najbliższych 30 dni i ile zostało do końca miesiąca, a na wykresie
   **Wydatki narastająco** kropkowana linia pokazuje, jak w przyszłym miesiącu będą narastać same stałe
   płatności (bez codziennych zakupów).

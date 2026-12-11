@@ -12,6 +12,14 @@ export const APP_VERSION: string = __APP_VERSION__;
 
 export const RELEASES: Release[] = [
   {
+    version: "1.8.0",
+    date: "2026-12-11",
+    title: "Prognoza do końca miesiąca",
+    changes: [
+      { kind: "new", text: "Na wykresie „Wydatki narastająco” przerywany dalszy ciąg linii bieżącego miesiąca: od dzisiejszej sumy wydatków do końca miesiąca, z kolejnymi stałymi płatnościami w dniach ich terminów (oraz czekającymi w „Do sprawdzenia” i wpisami z datą w przyszłości). Pod wykresem: ile stałych płatności zostało i na jakiej kwocie miesiąc się zamknie, bez codziennych zakupów." },
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-11",
     title: "Zestawienie wydatków",

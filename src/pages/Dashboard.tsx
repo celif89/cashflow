@@ -7,7 +7,7 @@ import { byMethod, methodLabel } from "../engine/payment";
 import { Card, EmptyState, Notice, PageHeader, Segmented, Stat } from "../components/ui";
 import { addMonths, daysInMonth, parseDay, thisMonth, toDay, today } from "../engine/dates";
 import { CATEGORY_COLORS } from "../engine/defaults";
-import { installmentNo, plannedCumulative, upcoming } from "../engine/recurring";
+import { installmentNo, plannedCumulative, projectMonth, upcoming } from "../engine/recurring";
 import { budgets, byCategory, cumulative, donutSlices, forecast, inMonth, totals } from "../engine/stats";
 import { useData } from "../lib/DataContext";
 import { axisMoney, dayLabel, money, moneyRound, monthName, percent, plural, txCount } from "../lib/format";
@@ -64,14 +64,21 @@ export function Dashboard() {
   const showPlan = !!planned && planned.total > 0;
   // stałe płatności w wybranym przyszłym miesiącu (z numerami rat)
   const monthDues = useMemo(() => (isFuture ? upcoming(data!.recurring, `${prev}-${daysInMonth(prev)}`, `${month}-${daysInMonth(month)}`) : []), [data, isFuture, month, prev]);
+  // bieżący miesiąc: przerywany dalszy ciąg linii do końca miesiąca – dzisiejsze wydatki + stałe płatności
+  const projection = useMemo(() => {
+    if (!isNow) return null;
+    const len = Math.max(m.line.length, planned?.byDay.length ?? 0);
+    return projectMonth(m.t.expense, data!.recurring, [...txs, ...data!.pending], month, upto, len);
+  }, [isNow, m.line.length, m.t.expense, planned, data, txs, month, upto]);
   const lineData = useMemo(() => {
-    if (!showPlan) return m.line;
-    const len = Math.max(m.line.length, planned!.byDay.length);
+    if (!showPlan && !projection) return m.line;
+    const len = Math.max(m.line.length, planned?.byDay.length ?? 0);
     return Array.from({ length: len }, (_, i) => ({
       ...(m.line[i] ?? { day: i + 1, current: null, previous: null }),
-      planned: planned!.byDay[i] ?? null,
+      ...(showPlan ? { planned: planned!.byDay[i] ?? null } : {}),
+      ...(projection ? { projected: projection.byDay[i] ?? null } : {}),
     }));
-  }, [m.line, planned, showPlan]);
+  }, [m.line, planned, showPlan, projection]);
   const leftThisMonth = soon.filter((u) => u.r.kind === "expense" && u.due.slice(0, 7) === thisMonth()).reduce((a, u) => a + u.r.amount, 0);
   // kategoria (albo „Pozostałe” = wszystkie) → zestawienie tego miesiąca
   const openCategory = (key: string) => {
@@ -154,9 +161,16 @@ export function Dashboard() {
             series={[
               // w przyszłym miesiącu linia „wydatków” tylko wtedy, gdy są wpisy z datą w przyszłości
               ...(isFuture && m.cur.length === 0 ? [] : [{ key: "current", name: monthName(month), color: p.s1 }]),
+              ...(projection ? [{ key: "projected", name: `${monthName(month)} – prognoza (stałe)`, color: p.s1, dashed: "6 5" }] : []),
               { key: "previous", name: monthName(prev), color: p.muted, dashed: true },
               ...(showPlan ? [{ key: "planned", name: `${monthName(planMonth!)} – plan (stałe)`, color: p.s2, dashed: "2 4" }] : []),
             ]} />
+          {projection && (
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              Przerywana niebieska linia: do końca miesiąca jeszcze {plural(projection.count, "stała płatność", "stałe płatności", "stałych płatności")} na {moneyRound(projection.remaining + projection.pending)}
+              {projection.pending ? ` (w tym ${moneyRound(projection.pending)} czeka w „Do sprawdzenia”)` : ""} – miesiąc zamknie się na co najmniej {moneyRound(projection.end)}, bez codziennych zakupów.
+            </p>
+          )}
           {showPlan && (
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               Kropkowana linia: stałe płatności zaplanowane na {monthName(planMonth!)}, bez codziennych zakupów

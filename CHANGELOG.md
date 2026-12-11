@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.8.0 – 2026-12-11
+
+Prognoza do końca miesiąca.
+
+- Nowe: na wykresie „Wydatki narastająco” przerywany dalszy ciąg linii bieżącego miesiąca – od dzisiejszej sumy wydatków do końca miesiąca, ze stałymi płatnościami w dniach ich terminów (a także czekającymi w „Do sprawdzenia” i wpisami z datą w przyszłości); pod wykresem kwota, na której miesiąc się zamknie, bez codziennych zakupów.
+
 ## 1.7.0 – 2026-12-11
 
 Zestawienie wydatków.
