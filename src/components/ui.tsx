@@ -265,7 +265,7 @@ export function Segmented<T extends string>({ value, onChange, options }: {
   value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[];
 }) {
   return (
-    <div className="inline-flex rounded-2xl bg-slate-200/60 p-1 dark:bg-white/5">
+    <div className="inline-flex max-w-full flex-wrap rounded-2xl bg-slate-200/60 p-1 dark:bg-white/5">
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)}
           className={cx("rounded-xl px-3 py-1.5 text-sm font-medium transition",

@@ -73,9 +73,11 @@ export function Dashboard() {
     }));
   }, [m.line, planned, showPlan]);
   const leftThisMonth = soon.filter((u) => u.r.kind === "expense" && u.due.slice(0, 7) === thisMonth()).reduce((a, u) => a + u.r.amount, 0);
-  const openCategory = (key: string) => key === "rest"
-    ? navigate("/raporty")
-    : navigate(`/transakcje?${new URLSearchParams({ ...(month !== thisMonth() ? { m: month } : {}), k: key })}`);
+  // kategoria (albo „Pozostałe” = wszystkie) → zestawienie tego miesiąca
+  const openCategory = (key: string) => {
+    const range: Record<string, string> = month === thisMonth() ? { p: "month" } : { p: "custom", od: `${month}-01`, do: `${month}-${String(daysInMonth(month)).padStart(2, "0")}` };
+    navigate(`/zestawienie?${new URLSearchParams({ ...range, ...(key === "rest" ? {} : { k: key }) })}`);
+  };
   const pendingBanner = pendingCount > 0 && (
     <div className="mb-4">
       <Notice tone="warn" action={<Link to="/do-sprawdzenia" className="btn btn-secondary -my-1.5 py-1.5 text-xs">Sprawdź</Link>}>
@@ -163,7 +165,7 @@ export function Dashboard() {
           )}
         </Card>
 
-        <Card className="lg:col-span-2" title="Na co idą pieniądze" subtitle="Kliknij kategorię, żeby zobaczyć transakcje"
+        <Card className="lg:col-span-2" title="Na co idą pieniądze" subtitle="Kliknij kategorię, żeby zobaczyć, co się na nią złożyło"
           actions={m.cats.length > 0 ? <Segmented value={view} onChange={setView} options={[{ value: "donut", label: "Wykres" }, { value: "list", label: "Lista" }]} /> : undefined}>
           {m.cats.length === 0
             ? <p className="text-sm text-slate-500">Brak wydatków w tym miesiącu.</p>

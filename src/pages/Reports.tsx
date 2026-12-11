@@ -1,9 +1,9 @@
-import { Banknote, ChartColumn } from "lucide-react";
+import { Banknote, ChartColumn, TableProperties } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Bars, RankBars, useMethodColors, usePalette } from "../components/charts";
 import { Card, EmptyState, PageHeader, Segmented } from "../components/ui";
-import { monthOf, monthRange, thisMonth } from "../engine/dates";
+import { monthOf, monthRange, thisMonth, today } from "../engine/dates";
 import { METHODS, byMethod, monthlyByMethod } from "../engine/payment";
 import { byCategory, monthly, topMerchants } from "../engine/stats";
 import { useData } from "../lib/DataContext";
@@ -60,7 +60,10 @@ export function ReportsPage() {
     <>
       <PageHeader eyebrow="Raporty" title="Wykresy i podsumowania"
         subtitle={`${monthName(r.months[0])} – ${monthName(r.months[r.months.length - 1])}`}
-        actions={<Segmented value={range} onChange={setRange} options={[{ value: "6", label: "6 mies." }, { value: "12", label: "12 mies." }, { value: "24", label: "24 mies." }]} />} />
+        actions={<>
+          <Link to="/zestawienie" className="btn btn-secondary"><TableProperties className="size-4" /> Zestawienie</Link>
+          <Segmented value={range} onChange={setRange} options={[{ value: "6", label: "6 mies." }, { value: "12", label: "12 mies." }, { value: "24", label: "24 mies." }]} />
+        </>} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2" title="Wydatki i przychody" subtitle="Kliknij miesiąc, żeby otworzyć jego pulpit">
@@ -82,7 +85,8 @@ export function ReportsPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card title="Kategorie w całym okresie" subtitle="Suma i średnia miesięczna">
+        <Card title="Kategorie w całym okresie" subtitle="Suma i średnia miesięczna – kliknij, żeby zobaczyć trend"
+          actions={<Link to={`/zestawienie?${new URLSearchParams({ p: "custom", od: `${r.months[0]}-01`, do: today() })}`} className="btn btn-ghost -my-1 text-xs">Szczegóły</Link>}>
           {r.cats.length === 0 ? <p className="text-sm text-slate-500">Brak wydatków.</p> : (
             <RankBars fmt={moneyRound} onPick={(k) => k !== "none" && setCatId(Number(k))}
               rows={r.cats.map((c) => ({

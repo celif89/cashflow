@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.7.0 – 2026-12-11
+
+Zestawienie wydatków.
+
+- Nowe: zestawienie – dowolny okres i dowolne kategorie (np. Prezenty + Spożywcze), sumy dla kategorii, tabela pogrupowana z sumami częściowymi, sortowanie, wyszukiwarka.
+- Nowe: widok „Produkty z paragonów” – co dokładnie kupiłeś, także zsumowane (ile razy, średnia cena, razem).
+- Nowe: eksport zestawienia do CSV; link zapamiętuje ustawienia.
+- Ulepszone: kliknięcie kategorii na wykresie na Pulpicie otwiera jej zestawienie z danego miesiąca.
+
 ## 1.6.0 – 2026-12-01
 
 Sposób płatności.

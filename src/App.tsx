@@ -8,6 +8,7 @@ import { ImportPage } from "./pages/Import";
 import { RecurringPage } from "./pages/Recurring";
 import { ReviewPage } from "./pages/Review";
 import { configured, supabase } from "./lib/supabase";
+import { BreakdownPage } from "./pages/Breakdown";
 import { ChangelogPage } from "./pages/Changelog";
 import { Dashboard } from "./pages/Dashboard";
 import { Login } from "./pages/Login";
@@ -45,6 +46,7 @@ function Shell() {
         <Route path="/stale-platnosci" element={<RecurringPage />} />
         <Route path="/skanuj" element={<ScanPage />} />
         <Route path="/raporty" element={<ReportsPage />} />
+        <Route path="/zestawienie" element={<BreakdownPage />} />
         <Route path="/ustawienia" element={<SettingsPage />} />
         <Route path="/co-nowego" element={<ChangelogPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

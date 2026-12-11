@@ -11,7 +11,7 @@ const NAV = [
   { to: "/", label: "Pulpit", icon: LayoutDashboard, end: true },
   { to: "/transakcje", label: "Transakcje", icon: List, also: ["/import", "/do-sprawdzenia"] },
   { to: "/skanuj", label: "Skanuj", icon: ScanLine },
-  { to: "/raporty", label: "Raporty", icon: ChartColumn },
+  { to: "/raporty", label: "Raporty", icon: ChartColumn, also: ["/zestawienie"] },
   { to: "/ustawienia", label: "Ustawienia", icon: Settings, also: ["/stale-platnosci", "/co-nowego"] },
 ];
 

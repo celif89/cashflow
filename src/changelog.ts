@@ -12,6 +12,17 @@ export const APP_VERSION: string = __APP_VERSION__;
 
 export const RELEASES: Release[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-11",
+    title: "Zestawienie wydatków",
+    changes: [
+      { kind: "new", text: "Zestawienie (Raporty → Zestawienie): wybierasz okres – ten miesiąc, poprzedni, 3 miesiące, ten rok albo własne daty – i dowolne kategorie, np. Prezenty + Spożywcze. Na górze sumy dla każdej kategorii, pod spodem tabela pogrupowana po kategoriach z sumami częściowymi, sortowaniem i wyszukiwarką; kliknięcie wiersza otwiera edycję." },
+      { kind: "new", text: "Widok „Produkty z paragonów”: co dokładnie kupiłeś w wybranych kategoriach (z zeskanowanych paragonów), także zsumowane – ile razy, średnia cena i łączna kwota, np. „masło 3×, 23,97 zł”." },
+      { kind: "new", text: "Eksport zestawienia do CSV; link do zestawienia zapamiętuje ustawienia (okres, kategorie, widok)." },
+      { kind: "improved", text: "Kliknięcie kategorii na wykresie na Pulpicie otwiera zestawienie tej kategorii w danym miesiącu." },
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-01",
     title: "Sposób płatności",

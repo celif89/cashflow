@@ -171,6 +171,17 @@ filtr po sposobie płatności.
 Wypłatę z bankomatu z wyciągu aplikacja proponuje pominąć – to zamiana pieniędzy na gotówkę, nie wydatek.
 Wydatki gotówkowe wpisuj wtedy osobno, ze sposobem płatności „gotówka”.
 
+## Zestawienie wydatków
+
+**Raporty → Zestawienie** (albo kliknięcie kategorii na wykresie na Pulpicie):
+
+1. Wybierz okres: ten miesiąc, poprzedni, 3 miesiące, ten rok albo **Własny** (daty od–do).
+2. Zaznacz kategorie, np. **Prezenty** i **Spożywcze** (nic nie zaznaczone = wszystkie).
+3. Na górze zobaczysz sumy, pod spodem tabelę wydatków pogrupowaną po kategoriach. Kliknięcie wiersza otwiera edycję.
+4. **Produkty z paragonów** pokazuje, co dokładnie kupiłeś (z zeskanowanych paragonów);
+   **Sumuj te same produkty** zbiera je razem: ile razy, średnia cena, łącznie.
+5. **CSV** zapisuje to, co widać, do pliku. Adres strony zapamiętuje ustawienia – możesz go dodać do zakładek.
+
 ## Konto dla drugiej osoby
 
 Każde konto ma osobne dane (tak jak w Kilometrówce).
